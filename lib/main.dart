@@ -12,20 +12,24 @@ void main() {
 
 /// Root application widget for Stark Group Vehicle Management System (VMS).
 class StarkVmsApp extends StatelessWidget {
-  final String initialRoute;
+  /// An explicit route is useful for deep links and tests. When omitted, the
+  /// app derives the route from the browser URL and the restored auth session.
+  final String? initialRoute;
 
-  const StarkVmsApp({
-    super.key,
-    this.initialRoute = AppRouter.homeRoute,
-  });
+  const StarkVmsApp({super.key, this.initialRoute});
 
   @override
   Widget build(BuildContext context) {
+    final launchRoute = initialRoute ?? AppRouter.resolveInitialRoute(
+      isAuthenticated: AuthService.instance.isAuthenticated,
+      requestedRoute: WidgetsBinding.instance.platformDispatcher.defaultRouteName,
+    );
+
     return MaterialApp(
       title: 'Stark Group - Vehicle Management System',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      initialRoute: initialRoute,
+      initialRoute: launchRoute,
       onGenerateRoute: AppRouter.generateRoute,
     );
   }

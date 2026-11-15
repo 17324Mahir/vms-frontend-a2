@@ -35,13 +35,74 @@ class AppRouter {
   static const String driverNewRoute = '/drivers/new';
   static const String driverEditRoute = '/drivers/edit';
 
+  static const Set<String> _publicRoutes = {
+    homeRoute,
+    loginRoute,
+    registerRoute,
+    resetPasswordRoute,
+    forgotPasswordRoute,
+  };
+
+  static const Set<String> _protectedRoutes = {
+    dashboardRoute,
+    vehiclesRoute,
+    vehicleNewRoute,
+    vehicleEditRoute,
+    vehicleDetailsRoute,
+    documentsRoute,
+    maintenanceRoute,
+    driversRoute,
+    driverNewRoute,
+    driverEditRoute,
+  };
+
+  /// Chooses the route used when the app starts after a browser refresh.
+  ///
+  /// A restored authenticated session returns the operator to the requested
+  /// protected page, or to their dashboard when the browser was at a public
+  /// page. This keeps a valid user in the app instead of presenting login.
+  static String resolveInitialRoute({
+    required bool isAuthenticated,
+    String? requestedRoute,
+  }) {
+    final route = _normalizeRoute(requestedRoute);
+
+    if (isAuthenticated) {
+      return _protectedRoutes.contains(route) ? route : dashboardRoute;
+    }
+
+    return _publicRoutes.contains(route) || _protectedRoutes.contains(route)
+        ? route
+        : homeRoute;
+  }
+
+  static bool isPublicRoute(String? routeName) => _publicRoutes.contains(routeName);
+
+  static String _normalizeRoute(String? requestedRoute) {
+    final rawRoute = requestedRoute?.trim() ?? '';
+    if (rawRoute.isEmpty || rawRoute == '/') return homeRoute;
+
+    final uri = Uri.tryParse(rawRoute);
+    var route = uri != null && uri.fragment.isNotEmpty
+        ? uri.fragment
+        : (uri?.path ?? rawRoute);
+
+    final queryStart = route.indexOf('?');
+    if (queryStart >= 0) {
+      route = route.substring(0, queryStart);
+    }
+    if (!route.startsWith('/')) {
+      route = '/$route';
+    }
+    if (route.length > 1 && route.endsWith('/')) {
+      route = route.substring(0, route.length - 1);
+    }
+    return route;
+  }
+
   static Route<dynamic> generateRoute(RouteSettings settings) {
     // Public routes accessible without authentication
-    final isPublic = settings.name == homeRoute ||
-        settings.name == loginRoute ||
-        settings.name == registerRoute ||
-        settings.name == resetPasswordRoute ||
-        settings.name == forgotPasswordRoute;
+    final isPublic = isPublicRoute(settings.name);
 
     // Route guard: require active in-memory session for all protected routes
     if (!isPublic && !AuthService.instance.isAuthenticated) {

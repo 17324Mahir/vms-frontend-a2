@@ -269,6 +269,33 @@ void main() {
       expect(newService.currentSession?.accessToken, equals('restored-token-abc'));
     });
 
+    test('A restored session returns the user to their dashboard after a root refresh', () {
+      testStorage.write('access_token', 'restored-token-abc');
+      testStorage.write('email', 'restored@starkgroup.test');
+      testStorage.write('expires_at', DateTime.now().add(const Duration(minutes: 10)).toIso8601String());
+
+      final newService = AuthService();
+
+      expect(newService.isAuthenticated, isTrue);
+      expect(
+        AppRouter.resolveInitialRoute(
+          isAuthenticated: newService.isAuthenticated,
+          requestedRoute: '/',
+        ),
+        equals(AppRouter.dashboardRoute),
+      );
+    });
+
+    test('A restored session preserves a protected deep link on refresh', () {
+      expect(
+        AppRouter.resolveInitialRoute(
+          isAuthenticated: true,
+          requestedRoute: '/#/vehicles',
+        ),
+        equals(AppRouter.vehiclesRoute),
+      );
+    });
+
     test('AuthService discards expired token during initialization', () {
       testStorage.write('access_token', 'stale-token');
       testStorage.write('email', 'stale@starkgroup.test');
